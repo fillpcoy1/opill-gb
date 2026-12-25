@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Callout & Pengingat Waktu Otomatis</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono untuk angka digital -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'pulse-fast': 'pulse 0.8s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'flash-bg': 'flashBg 1s infinite alternate',
+                    },
+                    keyframes: {
+                        flashBg: {
+                            '0%': { backgroundColor: 'rgba(220, 38, 38, 0.95)' },
+                            '100%': { backgroundColor: 'rgba(185, 28, 28, 0.95)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi scrollbar agar rapi */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(107, 114, 128, 0.8);
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-300 font-sans selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header / Top Bar -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo OPILL & Judul -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-600 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 ring-1 ring-white/20 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                        <rect x="4" y="8" width="16" height="8" rx="4" transform="rotate(-35 12 12)" fill="white" fill-opacity="0.2" stroke="white" stroke-width="2"/>
+                        <path d="M9.2 13.9L14.8 10.1" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="17.5" cy="6.5" r="2" fill="#34d399"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-widest leading-none bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 bg-clip-text text-transparent">
+                        OPILL
+                    </h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5 tracking-wide">Callout &amp; Timer Otomatis</p>
+                </div>
+            </div>
+
+            <!-- Kontrol Utama (Suara, Tes Bel, Tema, Fullscreen) -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Tombol Aktifkan Suara (PENTING untuk izin autoplay browser) -->
+                <button id="btnToggleAudio" onclick="toggleAudioSystem()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shadow-sm bg-amber-500 hover:bg-amber-600 text-white active:scale-95">
+                    <svg id="iconAudioOff" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                    <svg id="iconAudioOn" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <span id="audioStatusText">Aktifkan Suara</span>
+                </button>
+
+                <!-- Tombol Tes Bel -->
+                <button onclick="testChime()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition active:scale-95" title="Tes Bunyi Bel">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                    </svg>
+                    <span class="hidden sm:inline">Tes Bel</span>
+                </button>
+
+                <!-- Tombol Tema Gelap/Terang -->
+                <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition active:scale-95" title="Ganti Tema Gelap/Terang">
+                    <!-- Sun Icon (shown in dark mode) -->
+                    <svg id="iconSun" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <!-- Moon Icon (shown in light mode) -->
+                    <svg id="iconMoon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+
+                <!-- Tombol Fullscreen -->
+                <button onclick="toggleFullscreen()" class="p-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition active:scale-95" title="Mode Layar Penuh">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+
+        <!-- Bagian Atas: Jam Digital & Callout Berikutnya -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Jam Digital Real-Time -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 flex flex-col justify-center items-center shadow-sm">
+                <span class="text-xs sm:text-sm font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 mb-2">Waktu Saat Ini</span>
+                <div id="liveClock" class="font-mono text-5xl sm:text-6xl xl:text-7xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">
+                    00:00:00
+                </div>
+                <div id="liveDate" class="text-sm sm:text-base font-medium text-slate-500 dark:text-slate-400 mt-3">
+                    Memuat tanggal...
+                </div>
+            </div>
+
+            <!-- Kartu Callout Berikutnya (Next Callout) -->
+            <div class="lg:col-span-7 bg-gradient-to-br from-indigo-600 to-violet-700 text-white rounded-3xl p-6 sm:p-8 shadow-xl shadow-indigo-500/20 flex flex-col justify-between relative overflow-hidden">
+                <!-- Dekorasi latar belakang -->
+                <div class="absolute -right-10 -top-10 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute -left-10 -bottom-10 w-48 h-48 bg-black/10 rounded-full blur-2xl pointer-events-none"></div>
+
+                <div class="relative z-10 flex items-center justify-between gap-2 mb-4">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-sm uppercase tracking-wider">
+                        <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                        Callout Berikutnya
+                    </span>
+                    <span id="nextTargetTimeBadge" class="text-xs sm:text-sm font-mono font-bold bg-black/20 px-3 py-1 rounded-full">
+                        --:--:--
+                    </span>
+                </div>
+
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div class="min-w-0">
+                        <h2 id="nextCalloutTitle" class="text-2xl sm:text-3xl xl:text-4xl font-extrabold truncate">
+                            Tidak ada jadwal aktif
+                        </h2>
+                        <p id="nextCalloutMessage" class="text-indigo-100 text-sm sm:text-base mt-1 line-clamp-2">
+                            Tambahkan jadwal atau antrean baru pada panel di bawah ini.
+                        </p>
+                    </div>
+                    <div class="shrink-0 text-left sm:text-right">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200 block mb-1">Hitung Mundur</span>
+                        <div id="nextCountdown" class="font-mono text-4xl sm:text-5xl xl:text-6xl font-extrabold tabular-nums tracking-tight leading-none">
+                            --:--:--
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian Bawah: Form Tambah Jadwal & Daftar Callout -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Panel Pengaturan / Form Tambah Jadwal (Kiri) -->
+            <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+                <h3 class="text-lg font-extrabold mb-4 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                    Tambah Callout Baru
+                </h3>
+
+                <form id="calloutForm" onsubmit="addCallout(event)" class="space-y-4">
+                    <!-- Judul / Nama Callout -->
+                    <div>
+                        <label for="inputTitle" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                            Nama / Judul Callout
+                        </label>
+                        <input type="text" id="inputTitle" required placeholder="Masukkan nama"
+                            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                    </div>
+
+                    <!-- Detail Opsional: Nominal, Akun Tail, Coin Lawan, Coin Callout Kita -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="inputCoin" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                Nominal
+                            </label>
+                            <input type="text" id="inputCoin" placeholder="Nominal"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                        </div>
+                        <div>
+                            <label for="inputAkunTail" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                Akun Tail
+                            </label>
+                            <input type="text" id="inputAkunTail" placeholder="Akun tail"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                        </div>
+                        <div>
+                            <label for="inputCoinLawan" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                Coin Lawan
+                            </label>
+                            <input type="text" id="inputCoinLawan" placeholder="Coin lawan"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                        </div>
+                        <div>
+                            <label for="inputCoinCallout" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                Coin Callout Kita
+                            </label>
+                            <input type="text" id="inputCoinCallout" placeholder="Kelompok / Coin kita"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                        </div>
+                    </div>
+
+                    <!-- Mode Waktu: Jam Target (Default) atau Hitung Mundur -->
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                            Metode Waktu
+                        </label>
+                        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                            <button type="button" id="tabExactTime" onclick="setTimeMode('exact')" class="py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm">
+                                Jam Target (HH:MM)
+                            </button>
+                            <button type="button" id="tabCountdown" onclick="setTimeMode('countdown')" class="py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                                Hitung Mundur
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Input Jam Target (HH:MM) - Ketik Langsung (Mode Default) -->
+                    <div id="exactTimeInputs">
+                        <label for="inputExactTime" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                            Target Jam (HH:MM)
+                        </label>
+                        <input type="text" id="inputExactTime" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+                            oninput="autoFormatTimeInput(this)"
+                            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-lg font-mono font-bold tracking-widest text-center sm:text-left">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                            Ketik 4 angka untuk format otomatis 24 jam. Jika jam sudah lewat, otomatis dijadwalkan untuk <b>Besok</b>.
+                        </p>
+                    </div>
+
+                    <!-- Input Hitung Mundur (Menit & Detik) - Opsional -->
+                    <div id="countdownInputs" class="hidden grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="inputMinutes" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Menit</label>
+                            <input type="number" id="inputMinutes" min="0" max="999" value="1"
+                                class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-mono font-bold">
+                        </div>
+                        <div>
+                            <label for="inputSeconds" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Detik</label>
+                            <input type="number" id="inputSeconds" min="0" max="59" value="0"
+                                class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-mono font-bold">
+                        </div>
+                    </div>
+
+                    <!-- Pesan Suara (Text-to-Speech) -->
+                    <div>
+                        <label for="inputMessage" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                            Pesan Suara (Opsional)
+                        </label>
+                        <textarea id="inputMessage" rows="2" placeholder="Pesan yang akan dibacakan saat waktunya tiba..."
+                            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-medium transition resize-none"></textarea>
+                    </div>
+
+                    <!-- Opsi Jenis Suara Alarm -->
+                    <div>
+                        <label for="inputSoundType" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                            Jenis Suara Alarm
+                        </label>
+                        <select id="inputSoundType" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                            <option value="both">Keduanya (Bel Chime lalu Suara Bicara)</option>
+                            <option value="chime">Hanya Bunyi Bel / Chime</option>
+                            <option value="speech">Hanya Suara Bicara (Bahasa Indonesia)</option>
+                        </select>
+                    </div>
+
+                    <!-- Tombol Submit -->
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition active:scale-[0.98] flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Simpan ke Daftar Callout
+                    </button>
+                </form>
+            </div>
+
+            <!-- Daftar Semua Jadwal / Callout Aktif (Kanan) -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <h3 class="text-lg font-extrabold flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                        </svg>
+                        Daftar Callout
+                        <span id="calloutCountBadge" class="ml-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">0</span>
+                    </h3>
+                    <button onclick="clearCompleted()" class="text-xs font-bold text-slate-500 hover:text-red-500 transition">
+                        Bersihkan yang Selesai
+                    </button>
+                </div>
+
+                <!-- Kontainer List Item -->
+                <div id="calloutList" class="space-y-3">
+                    <!-- Item di-render via JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian Riwayat (History) Selesai - Dikelompokkan berdasarkan "Coin Callout Kita" -->
+        <section class="bg-[#0b1320] text-slate-100 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-5">
+            <!-- Kolom Pencarian -->
+            <div class="relative">
+                <input type="text" id="historySearchInput" oninput="renderHistoryGrouped()" placeholder="cari nama, nominal, atau kelompok..."
+                    class="w-full px-4 py-2.5 rounded-xl bg-[#0f1a2c] border border-slate-700/80 text-sm text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/60">
+            </div>
+
+            <!-- Header CALLOUT DONE -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                    <h3 class="text-lg sm:text-xl font-extrabold tracking-wide uppercase">
+                        Callout Done
+                    </h3>
+                    <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 tracking-wider">
+                        TOTAL <span id="historyCountBadge">0</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Kontainer Grup History berdasarkan Coin Callout Kita -->
+            <div id="historyGroupedContainer" class="space-y-4">
+                <!-- Grup history di-render via JavaScript -->
+            </div>
+
+            <!-- Tombol Hapus Semua di Bawah -->
+            <button onclick="clearCompleted()" class="w-full py-2.5 rounded-xl border border-rose-500/50 bg-rose-950/20 hover:bg-rose-950/40 text-rose-400 font-bold text-sm transition active:scale-[0.99]">
+                Hapus semua
+            </button>
+        </section>
+    </main>
+
+    <!-- Popup / Banner Alarm Berkedip saat Callout Berbunyi -->
+    <div id="alarmOverlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center p-6 text-white animate-flash-bg backdrop-blur-sm">
+        <div class="max-w-2xl w-full text-center space-y-6 bg-black/30 p-8 sm:p-12 rounded-3xl border-2 border-white/30 shadow-2xl">
+            <div class="w-20 h-20 mx-auto rounded-full bg-white text-red-600 flex items-center justify-center animate-bounce shadow-xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+            </div>
+            <div class="space-y-2">
+                <span class="text-sm font-bold uppercase tracking-widest bg-white/20 px-4 py-1 rounded-full">Waktunya Tiba!</span>
+                <h2 id="alarmOverlayTitle" class="text-3xl sm:text-5xl font-extrabold tracking-tight">
+                    Judul Callout
+                </h2>
+                <p id="alarmOverlayMessage" class="text-lg sm:text-2xl text-red-50 font-medium mt-2">
+                    Pesan panggilan akan tampil di sini.
+                </p>
+            </div>
+            <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button onclick="repeatActiveAlarm()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-white/20 hover:bg-white/30 text-white font-bold text-base transition active:scale-95">
+                    Ulangi Suara
+                </button>
+                <button onclick="dismissAlarm()" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white text-red-700 hover:bg-red-50 font-extrabold text-base shadow-xl transition active:scale-95">
+                    Matikan Alarm / Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Edit Callout -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <h3 class="text-lg font-extrabold flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    Edit Callout
+                </h3>
+                <button type="button" onclick="closeEditModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="editCalloutForm" onsubmit="saveEditedCallout(event)" class="space-y-4">
+                <input type="hidden" id="editId">
+
+                <div>
+                    <label for="editTitle" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Nama / Judul Callout
+                    </label>
+                    <input type="text" id="editTitle" required
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="editCoin" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Nominal
+                        </label>
+                        <input type="text" id="editCoin"
+                            class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label for="editAkunTail" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Akun Tail
+                        </label>
+                        <input type="text" id="editAkunTail"
+                            class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label for="editCoinLawan" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Coin Lawan
+                        </label>
+                        <input type="text" id="editCoinLawan"
+                            class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label for="editCoinCallout" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Coin Callout Kita
+                        </label>
+                        <input type="text" id="editCoinCallout"
+                            class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="editExactTime" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Target Jam (HH:MM)
+                        </label>
+                        <input type="text" id="editExactTime" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+                            oninput="autoFormatTimeInput(this)"
+                            class="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-base font-mono font-bold tracking-widest">
+                    </div>
+                    <div>
+                        <label for="editStatus" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                            Status
+                        </label>
+                        <select id="editStatus" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                            <option value="waiting">Menunggu</option>
+                            <option value="done">Selesai</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="editMessage" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Pesan Suara (Opsional)
+                    </label>
+                    <textarea id="editMessage" rows="2"
+                        class="w-full px-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-medium resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label for="editSoundType" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Jenis Suara Alarm
+                    </label>
+                    <select id="editSoundType" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold">
+                        <option value="both">Keduanya (Bel Chime lalu Suara Bicara)</option>
+                        <option value="chime">Hanya Bunyi Bel / Chime</option>
+                        <option value="speech">Hanya Suara Bicara (Bahasa Indonesia)</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition active:scale-95">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notifikasi Toast Sederhana (Pengganti alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-40 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toastContent" class="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-3 rounded-2xl shadow-xl font-semibold text-sm flex items-center gap-2">
+            <span id="toastMessage">Pesan notifikasi</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // STATE & KONFIGURASI APLIKASI
+        // ==========================================
+        let audioCtx = null;
+        let audioEnabled = false;
+        let timeMode = 'exact'; // Default: 'exact' (ketik langsung HH:MM) | 'countdown'
+        let callouts = [];
+        let activeAlarmCallout = null;
+        let alarmChimeInterval = null;
+        const STORAGE_KEY = 'callout_timer_items_v1';
+
+        // ==========================================
+        // INISIALISASI SAAT HALAMAN DIMUAT
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            // Set default jam target ke +1 menit dari waktu sekarang
+            setDefaultExactTime();
+
+            // Muat dari localStorage jika ada, jika tidak mulai kosong
+            const saved = loadCallouts();
+            if (saved && Array.isArray(saved)) {
+                callouts = saved;
+            } else {
+                callouts = [];
+            }
+
+            renderCalloutList();
+            updateClockAndTimers();
+            // Update setiap 200ms agar tampilan countdown halus dan tepat waktu
+            setInterval(updateClockAndTimers, 200);
+        });
+
+        function saveCallouts() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(callouts));
+            } catch (e) {
+                console.error('Gagal menyimpan ke localStorage:', e);
+            }
+        }
+
+        function loadCallouts() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                console.error('Gagal memuat dari localStorage:', e);
+                return null;
+            }
+        }
+
+        function generateId() {
+            return 'co_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
+        }
+
+        // Default kolom Jam Target terisi 1 menit ke depan (HH:MM)
+        function setDefaultExactTime() {
+            const d = new Date(Date.now() + 60 * 1000);
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            const el = document.getElementById('inputExactTime');
+            if (el) el.value = `${hh}:${mm}`;
+        }
+
+        // Auto-format saat mengetik angka: 1551 -> 15:51
+        function autoFormatTimeInput(input) {
+            let digits = input.value.replace(/\D/g, '').slice(0, 4);
+            if (digits.length >= 3) {
+                input.value = digits.slice(0, 2) + ':' + digits.slice(2);
+            } else {
+                input.value = digits;
+            }
+        }
+
+        // Cek apakah timestamp berada di hari esok atau setelahnya
+        function isTomorrow(timestamp) {
+            const now = new Date();
+            const target = new Date(timestamp);
+            return target.getDate() !== now.getDate() ||
+                   target.getMonth() !== now.getMonth() ||
+                   target.getFullYear() !== now.getFullYear();
+        }
+
+        // ==========================================
+        // SISTEM AUDIO (WEB AUDIO API & SPEECH API)
+        // ==========================================
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudioSystem() {
+            ensureAudioContext();
+            audioEnabled = !audioEnabled;
+
+            const btn = document.getElementById('btnToggleAudio');
+            const iconOff = document.getElementById('iconAudioOff');
+            const iconOn = document.getElementById('iconAudioOn');
+            const text = document.getElementById('audioStatusText');
+
+            if (audioEnabled) {
+                btn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+                btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                iconOff.classList.add('hidden');
+                iconOn.classList.remove('hidden');
+                text.textContent = 'Suara: ON';
+                playChimeSound(); // Putar bunyi konfirmasi singkat
+                showToast('Sistem suara aktif! Alarm & panggilan akan berbunyi otomatis.');
+            } else {
+                btn.classList.add('bg-amber-500', 'hover:bg-amber-600');
+                btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                iconOff.classList.remove('hidden');
+                iconOn.classList.add('hidden');
+                text.textContent = 'Aktifkan Suara';
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                showToast('Sistem suara dimatikan.');
+            }
+        }
+
+        // Synthesizer Bel/Chime Profesional (seperti bel bandara/stasiun)
+        function playChimeSound(onFinishedCallback) {
+            try {
+                ensureAudioContext();
+                const now = audioCtx.currentTime;
+                // Nada harmonis: C5 -> E5 -> G5 -> C6 (Ding-Dong-Ding)
+                const notes = [
+                    { freq: 523.25, start: 0, duration: 0.55 },
+                    { freq: 659.25, start: 0.3, duration: 0.55 },
+                    { freq: 783.99, start: 0.6, duration: 0.85 },
+                ];
+
+                notes.forEach(note => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(note.freq, now + note.start);
+
+                    gain.gain.setValueAtTime(0.001, now + note.start);
+                    gain.gain.exponentialRampToValueAtTime(0.35, now + note.start + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + note.start + note.duration);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + note.start);
+                    osc.stop(now + note.start + note.duration + 0.05);
+                });
+
+                if (onFinishedCallback) {
+                    setTimeout(onFinishedCallback, 1200);
+                }
+            } catch (e) {
+                console.error('Gagal memutar bel:', e);
+                if (onFinishedCallback) onFinishedCallback();
+            }
+        }
+
+        function testChime() {
+            ensureAudioContext();
+            playChimeSound();
+            if (!audioEnabled) {
+                showToast('Bel dites! Jangan lupa klik "Aktifkan Suara" untuk mode otomatis.');
+            }
+        }
+
+        // Text-to-Speech Bahasa Indonesia
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Browser Anda tidak mendukung Text-to-Speech.');
+                return;
+            }
+            try {
+                window.speechSynthesis.cancel(); // Hentikan bicara sebelumnya
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'id-ID';
+                utterance.rate = 0.95; // Sedikit lambat agar jelas
+                utterance.pitch = 1.0;
+
+                // Cari suara Bahasa Indonesia jika tersedia di perangkat
+                const voices = window.speechSynthesis.getVoices();
+                const idVoice = voices.find(v => v.lang.toLowerCase().includes('id'));
+                if (idVoice) utterance.voice = idVoice;
+
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                console.error('Gagal membacakan suara:', e);
+            }
+        }
+
+        // Memutar alarm sesuai tipe suara
+        function triggerCalloutSound(callout) {
+            const textToSpeak = callout.message && callout.message.trim() !== ''
+                ? callout.message
+                : `Perhatian, ${callout.title}.`;
+
+            if (callout.soundType === 'chime') {
+                playChimeSound();
+            } else if (callout.soundType === 'speech') {
+                speakText(textToSpeak);
+            } else {
+                // Both: Bel dulu lalu suara bicara
+                playChimeSound(() => {
+                    speakText(textToSpeak);
+                });
+            }
+        }
+
+        // ==========================================
+        // JAM REAL-TIME & LOGIKA COUNTDOWN
+        // ==========================================
+        function updateClockAndTimers() {
+            const now = new Date();
+            const nowMs = now.getTime();
+
+            // Update Jam Digital
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('liveClock').textContent = `${hh}:${mm}:${ss}`;
+
+            // Update Tanggal Indonesia
+            const optionsDate = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('liveDate').textContent = now.toLocaleDateString('id-ID', optionsDate);
+
+            // Cek jadwal yang sudah waktunya berbunyi
+            let listChanged = false;
+            callouts.forEach(item => {
+                if (item.status === 'waiting' && nowMs >= item.targetTime) {
+                    item.status = 'ringing';
+                    listChanged = true;
+                    showAlarmOverlay(item);
+                }
+            });
+
+            if (listChanged) {
+                saveCallouts();
+                renderCalloutList();
+            }
+
+            // Update kartu "Callout Berikutnya"
+            const waitingCallouts = callouts
+                .filter(c => c.status === 'waiting')
+                .sort((a, b) => a.targetTime - b.targetTime);
+
+            const nextTitleEl = document.getElementById('nextCalloutTitle');
+            const nextMsgEl = document.getElementById('nextCalloutMessage');
+            const nextBadgeEl = document.getElementById('nextTargetTimeBadge');
+            const nextCountdownEl = document.getElementById('nextCountdown');
+
+            if (waitingCallouts.length > 0) {
+                const next = waitingCallouts[0];
+                const diffMs = Math.max(0, next.targetTime - nowMs);
+                nextTitleEl.textContent = next.title;
+                nextMsgEl.textContent = next.message || 'Tidak ada pesan suara tambahan.';
+                nextBadgeEl.textContent = formatTimeOfDay(next.targetTime) + (isTomorrow(next.targetTime) ? ' (Besok)' : '');
+                nextCountdownEl.textContent = formatDuration(diffMs);
+            } else {
+                nextTitleEl.textContent = 'Tidak ada jadwal aktif';
+                nextMsgEl.textContent = 'Tambahkan jadwal atau antrean baru pada panel di bawah ini.';
+                nextBadgeEl.textContent = '--:--:--';
+                nextCountdownEl.textContent = '--:--:--';
+            }
+
+            // Update sisa waktu pada masing-masing baris di daftar
+            callouts.forEach(item => {
+                if (item.status === 'waiting') {
+                    const el = document.getElementById(`timer-${item.id}`);
+                    if (el) {
+                        el.textContent = formatDuration(Math.max(0, item.targetTime - nowMs));
+                    }
+                }
+            });
+        }
+
+        function formatDuration(ms) {
+            const totalSec = Math.ceil(ms / 1000);
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function formatTimeOfDay(timestamp) {
+            const d = new Date(timestamp);
+            return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+        }
+
+        // ==========================================
+        // ALARM OVERLAY (VISUAL BERKEDIP)
+        // ==========================================
+        function showAlarmOverlay(callout) {
+            activeAlarmCallout = callout;
+            document.getElementById('alarmOverlayTitle').textContent = callout.title;
+            document.getElementById('alarmOverlayMessage').textContent = callout.message || 'Waktunya telah tiba!';
+            const overlay = document.getElementById('alarmOverlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+
+            // Putar suara jika audio sudah diaktifkan (atau coba langsung)
+            triggerCalloutSound(callout);
+
+            // Ulangi bel pelan setiap 8 detik jika user belum mematikan alarm
+            if (alarmChimeInterval) clearInterval(alarmChimeInterval);
+            alarmChimeInterval = setInterval(() => {
+                if (activeAlarmCallout) {
+                    playChimeSound();
+                }
+            }, 8000);
+        }
+
+        function repeatActiveAlarm() {
+            if (activeAlarmCallout) {
+                triggerCalloutSound(activeAlarmCallout);
+            }
+        }
+
+        function dismissAlarm() {
+            if (alarmChimeInterval) {
+                clearInterval(alarmChimeInterval);
+                alarmChimeInterval = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            if (activeAlarmCallout) {
+                activeAlarmCallout.status = 'done';
+                activeAlarmCallout = null;
+            }
+            const overlay = document.getElementById('alarmOverlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+            saveCallouts();
+            renderCalloutList();
+        }
+
+        // ==========================================
+        // MANAJEMEN FORM & DAFTAR CALLOUT
+        // ==========================================
+        function setTimeMode(mode) {
+            timeMode = mode;
+            const tabCountdown = document.getElementById('tabCountdown');
+            const tabExact = document.getElementById('tabExactTime');
+            const cdInputs = document.getElementById('countdownInputs');
+            const exInputs = document.getElementById('exactTimeInputs');
+
+            if (mode === 'countdown') {
+                tabCountdown.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
+                tabExact.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                cdInputs.classList.remove('hidden');
+                exInputs.classList.add('hidden');
+            } else {
+                tabExact.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
+                tabCountdown.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                exInputs.classList.remove('hidden');
+                cdInputs.classList.add('hidden');
+                setDefaultExactTime();
+            }
+        }
+
+        function addCallout(e) {
+            e.preventDefault();
+            ensureAudioContext();
+
+            const title = document.getElementById('inputTitle').value.trim();
+            const coin = document.getElementById('inputCoin').value.trim();
+            const akunTail = document.getElementById('inputAkunTail').value.trim();
+            const coinLawan = document.getElementById('inputCoinLawan').value.trim();
+            const coinCallout = document.getElementById('inputCoinCallout').value.trim();
+            const message = document.getElementById('inputMessage').value.trim();
+            const soundType = document.getElementById('inputSoundType').value;
+
+            let targetTime;
+            let scheduledForTomorrow = false;
+
+            if (timeMode === 'countdown') {
+                const mins = parseInt(document.getElementById('inputMinutes').value) || 0;
+                const secs = parseInt(document.getElementById('inputSeconds').value) || 0;
+                const totalMs = (mins * 60 + secs) * 1000;
+                if (totalMs <= 0) {
+                    showToast('Masukkan durasi lebih dari 0 detik.');
+                    return;
+                }
+                targetTime = Date.now() + totalMs;
+                scheduledForTomorrow = isTomorrow(targetTime);
+            } else {
+                const timeVal = document.getElementById('inputExactTime').value.trim();
+                const match = timeVal.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+                if (!match) {
+                    showToast('Format jam tidak valid! Gunakan format 24 jam HH:MM, contoh 15:51.');
+                    document.getElementById('inputExactTime').focus();
+                    return;
+                }
+                const hh = parseInt(match[1], 10);
+                const mm = parseInt(match[2], 10);
+                const targetDate = new Date();
+                targetDate.setHours(hh, mm, 0, 0);
+
+                // Jika jam sudah lewat hari ini, otomatis set untuk besok
+                if (targetDate.getTime() <= Date.now()) {
+                    targetDate.setDate(targetDate.getDate() + 1);
+                    scheduledForTomorrow = true;
+                }
+                targetTime = targetDate.getTime();
+            }
+
+            callouts.push({
+                id: generateId(),
+                title,
+                coin,
+                akunTail,
+                coinLawan,
+                coinCallout,
+                targetTime,
+                createdAt: Date.now(),
+                message: message || `Perhatian, ${title}.`,
+                soundType,
+                status: 'waiting'
+            });
+
+            // Reset form
+            document.getElementById('inputTitle').value = '';
+            document.getElementById('inputCoin').value = '';
+            document.getElementById('inputAkunTail').value = '';
+            document.getElementById('inputCoinLawan').value = '';
+            document.getElementById('inputCoinCallout').value = '';
+            document.getElementById('inputMessage').value = '';
+            if (timeMode === 'exact') setDefaultExactTime();
+
+            saveCallouts();
+            renderCalloutList();
+            showToast(scheduledForTomorrow
+                ? `Callout "${title}" dijadwalkan untuk Besok pukul ${formatTimeOfDay(targetTime).slice(0,5)}.`
+                : `Callout "${title}" berhasil ditambahkan!`);
+        }
+
+        function quickAdd(title, secondsFromNow, message) {
+            ensureAudioContext();
+            callouts.push({
+                id: generateId(),
+                title,
+                targetTime: Date.now() + secondsFromNow * 1000,
+                message,
+                soundType: 'both',
+                status: 'waiting'
+            });
+            saveCallouts();
+            renderCalloutList();
+            showToast(`Contoh "${title}" ditambahkan.`);
+        }
+
+        function deleteCallout(id) {
+            callouts = callouts.filter(c => c.id !== id);
+            saveCallouts();
+            renderCalloutList();
+        }
+
+        // ==========================================
+        // FITUR EDIT CALLOUT (MODAL POPUP)
+        // ==========================================
+        function openEditModal(id) {
+            const item = callouts.find(c => c.id === id);
+            if (!item) return;
+
+            document.getElementById('editId').value = item.id;
+            document.getElementById('editTitle').value = item.title || '';
+            document.getElementById('editCoin').value = item.coin || '';
+            document.getElementById('editAkunTail').value = item.akunTail || '';
+            document.getElementById('editCoinLawan').value = item.coinLawan || '';
+            document.getElementById('editCoinCallout').value = item.coinCallout || '';
+            document.getElementById('editMessage').value = item.message || '';
+            document.getElementById('editSoundType').value = item.soundType || 'both';
+            document.getElementById('editStatus').value = item.status === 'done' ? 'done' : 'waiting';
+
+            const d = new Date(item.targetTime);
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            document.getElementById('editExactTime').value = `${hh}:${mm}`;
+
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveEditedCallout(e) {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const item = callouts.find(c => c.id === id);
+            if (!item) return;
+
+            const title = document.getElementById('editTitle').value.trim();
+            const timeVal = document.getElementById('editExactTime').value.trim();
+            const match = timeVal.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+            if (!match) {
+                showToast('Format jam tidak valid! Gunakan format 24 jam HH:MM, contoh 15:51.');
+                document.getElementById('editExactTime').focus();
+                return;
+            }
+
+            const status = document.getElementById('editStatus').value;
+            const hh = parseInt(match[1], 10);
+            const mm = parseInt(match[2], 10);
+            const targetDate = new Date();
+            targetDate.setHours(hh, mm, 0, 0);
+
+            if (status === 'waiting' && targetDate.getTime() <= Date.now()) {
+                targetDate.setDate(targetDate.getDate() + 1);
+            }
+
+            item.title = title;
+            item.coin = document.getElementById('editCoin').value.trim();
+            item.akunTail = document.getElementById('editAkunTail').value.trim();
+            item.coinLawan = document.getElementById('editCoinLawan').value.trim();
+            item.coinCallout = document.getElementById('editCoinCallout').value.trim();
+            item.message = document.getElementById('editMessage').value.trim() || `Perhatian, ${title}.`;
+            item.soundType = document.getElementById('editSoundType').value;
+            item.status = status;
+            item.targetTime = targetDate.getTime();
+
+            closeEditModal();
+            saveCallouts();
+            renderCalloutList();
+            showToast(`Callout "${item.title}" berhasil diperbarui!`);
+        }
+
+        function testItemSound(id) {
+            const item = callouts.find(c => c.id === id);
+            if (item) {
+                ensureAudioContext();
+                triggerCalloutSound(item);
+                showToast(`Memutar tes suara untuk "${item.title}"`);
+            }
+        }
+
+        function clearCompleted() {
+            const before = callouts.length;
+            callouts = callouts.filter(c => c.status !== 'done');
+            if (callouts.length < before) {
+                saveCallouts();
+                renderCalloutList();
+                showToast('Jadwal yang selesai telah dibersihkan.');
+            }
+        }
+
+        function renderCalloutList() {
+            const container = document.getElementById('calloutList');
+            const badge = document.getElementById('calloutCountBadge');
+            badge.textContent = callouts.length;
+
+            if (callouts.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 px-4 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl text-slate-400 dark:text-slate-500">
+                        <p class="font-semibold">Belum ada jadwal callout.</p>
+                        <p class="text-xs mt-1">Gunakan form di sebelah kiri atau tombol Contoh Cepat untuk memulai.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Urutkan: ringing -> waiting (terdekat) -> done
+            const sorted = [...callouts].sort((a, b) => {
+                const order = { ringing: 0, waiting: 1, done: 2 };
+                if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
+                return a.targetTime - b.targetTime;
+            });
+
+            const soundLabel = {
+                both: 'Bel + Bicara',
+                chime: 'Hanya Bel',
+                speech: 'Hanya Bicara'
+            };
+
+            container.innerHTML = sorted.map(item => {
+                const isWaiting = item.status === 'waiting';
+                const isRinging = item.status === 'ringing';
+                const isDone = item.status === 'done';
+
+                const statusBadge = isRinging
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300 animate-pulse">Sedang Berbunyi</span>`
+                    : isWaiting
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Menunggu</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Selesai</span>`;
+
+                return `
+                <div class="p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                    isRinging
+                        ? 'bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-800'
+                        : isDone
+                        ? 'bg-slate-50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-800 opacity-65'
+                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 hover:border-indigo-400'
+                }">
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h4 class="font-bold text-base truncate ${isDone ? 'line-through' : ''}">${escapeHtml(item.title)}</h4>
+                            ${statusBadge}
+                        </div>
+                        ${(item.coin || item.akunTail || item.coinLawan || item.coinCallout) ? `
+                        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            ${item.coin ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">Nominal: ${escapeHtml(item.coin)}</span>` : ''}
+                            ${item.akunTail ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300">Tail: ${escapeHtml(item.akunTail)}</span>` : ''}
+                            ${item.coinLawan ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">Lawan: ${escapeHtml(item.coinLawan)}</span>` : ''}
+                            ${item.coinCallout ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">Kita: ${escapeHtml(item.coinCallout)}</span>` : ''}
+                        </div>
+                        ` : ''}
+                        <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(item.message)}</p>
+                        <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500 dark:text-slate-400 pt-0.5">
+                            <span class="font-mono">Target: ${formatTimeOfDay(item.targetTime)}${isTomorrow(item.targetTime) && isWaiting ? ' <span class="px-1.5 py-0.5 ml-1 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 font-sans font-bold">Besok</span>' : ''}</span>
+                            <span>•</span>
+                            <span>Suara: ${soundLabel[item.soundType] || 'Bel + Bicara'}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                        <div id="timer-${item.id}" class="font-mono text-xl font-extrabold tabular-nums ${
+                            isRinging ? 'text-red-600 dark:text-red-400' : isDone ? 'text-slate-400' : 'text-indigo-600 dark:text-indigo-400'
+                        }">
+                            ${isWaiting ? formatDuration(Math.max(0, item.targetTime - Date.now())) : '00:00:00'}
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="openEditModal('${item.id}')" class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:text-amber-600 dark:hover:text-amber-400 transition" title="Edit Callout">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                            </button>
+                            <button onclick="testItemSound('${item.id}')" class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition" title="Tes Bunyi Item Ini">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                </svg>
+                            </button>
+                            <button onclick="deleteCallout('${item.id}')" class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:text-red-600 dark:hover:text-red-400 transition" title="Hapus Jadwal">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            // Ikut perbarui tampilan History Selesai setiap kali daftar berubah
+            renderHistoryGrouped();
+        }
+
+        function renderHistoryGrouped() {
+            const container = document.getElementById('historyGroupedContainer');
+            const badge = document.getElementById('historyCountBadge');
+            if (!container || !badge) return;
+
+            const doneItems = callouts
+                .filter(c => c.status === 'done')
+                .sort((a, b) => b.targetTime - a.targetTime);
+
+            badge.textContent = doneItems.length;
+
+            // Filter berdasarkan kolom pencarian
+            const searchInput = document.getElementById('historySearchInput');
+            const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+            const filteredItems = query
+                ? doneItems.filter(item =>
+                    (item.title || '').toLowerCase().includes(query) ||
+                    (item.coin || '').toLowerCase().includes(query) ||
+                    (item.coinCallout || '').toLowerCase().includes(query) ||
+                    (item.akunTail || '').toLowerCase().includes(query) ||
+                    (item.coinLawan || '').toLowerCase().includes(query)
+                )
+                : doneItems;
+
+            if (filteredItems.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 border border-dashed border-slate-700 rounded-2xl text-slate-400">
+                        <p class="font-semibold text-sm">${doneItems.length === 0 ? 'Belum ada riwayat callout yang selesai.' : 'Tidak ada hasil yang cocok dengan pencarian.'}</p>
+                        <p class="text-xs mt-1 text-slate-500">Data otomatis dipisah sesuai nama <b>Coin Callout Kita</b>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Kelompokkan berdasarkan isi kolom "Coin Callout Kita"
+            const groups = {};
+            filteredItems.forEach(item => {
+                const key = (item.coinCallout && item.coinCallout.trim() !== '')
+                    ? item.coinCallout.trim().toUpperCase()
+                    : 'LAINNYA';
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(item);
+            });
+
+            const groupKeys = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'id'));
+
+            const parseNominal = (val) => {
+                if (!val) return 0;
+                const cleaned = String(val).replace(/[^0-9.-]/g, '');
+                const num = parseFloat(cleaned);
+                return isNaN(num) ? 0 : num;
+            };
+
+            // Palet warna berbeda untuk setiap kelompok agar mudah dibedakan
+            const groupThemes = [
+                {
+                    badge: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50',
+                    stat: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
+                    border: 'border-cyan-500/40',
+                    thead: 'bg-cyan-950/50 text-cyan-200/80 border-cyan-500/30',
+                    rowHover: 'hover:bg-cyan-950/30',
+                    accent: 'text-cyan-300'
+                },
+                {
+                    badge: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50',
+                    stat: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+                    border: 'border-emerald-500/40',
+                    thead: 'bg-emerald-950/50 text-emerald-200/80 border-emerald-500/30',
+                    rowHover: 'hover:bg-emerald-950/30',
+                    accent: 'text-emerald-300'
+                },
+                {
+                    badge: 'bg-violet-500/20 text-violet-200 border-violet-400/50',
+                    stat: 'bg-violet-500/15 text-violet-300 border-violet-500/40',
+                    border: 'border-violet-500/40',
+                    thead: 'bg-violet-950/50 text-violet-200/80 border-violet-500/30',
+                    rowHover: 'hover:bg-violet-950/30',
+                    accent: 'text-violet-300'
+                },
+                {
+                    badge: 'bg-amber-500/20 text-amber-200 border-amber-400/50',
+                    stat: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+                    border: 'border-amber-500/40',
+                    thead: 'bg-amber-950/40 text-amber-200/80 border-amber-500/30',
+                    rowHover: 'hover:bg-amber-950/25',
+                    accent: 'text-amber-300'
+                },
+                {
+                    badge: 'bg-rose-500/20 text-rose-200 border-rose-400/50',
+                    stat: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
+                    border: 'border-rose-500/40',
+                    thead: 'bg-rose-950/45 text-rose-200/80 border-rose-500/30',
+                    rowHover: 'hover:bg-rose-950/25',
+                    accent: 'text-rose-300'
+                },
+                {
+                    badge: 'bg-sky-500/20 text-sky-200 border-sky-400/50',
+                    stat: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
+                    border: 'border-sky-500/40',
+                    thead: 'bg-sky-950/50 text-sky-200/80 border-sky-500/30',
+                    rowHover: 'hover:bg-sky-950/30',
+                    accent: 'text-sky-300'
+                }
+            ];
+
+            container.innerHTML = groupKeys.map((groupName, idx) => {
+                const items = groups[groupName];
+                const totalNominal = items.reduce((sum, it) => sum + parseNominal(it.coin), 0);
+                const theme = groupThemes[idx % groupThemes.length];
+
+                return `
+                <div class="space-y-2">
+                    <!-- Header Kelompok -->
+                    <div class="flex items-center justify-between gap-2 px-1">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wide border uppercase ${theme.badge}">
+                                ${escapeHtml(groupName)}
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border tabular-nums ${theme.stat}">
+                                ${totalNominal.toLocaleString('en-US')}
+                            </span>
+                            <span class="w-6 h-6 rounded-full text-xs font-bold border flex items-center justify-center tabular-nums ${theme.stat}">
+                                ${items.length}
+                            </span>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/40 uppercase tracking-wider shrink-0">
+                            Target
+                        </span>
+                    </div>
+
+                    <!-- Tabel Isi Kelompok -->
+                    <div class="rounded-2xl border ${theme.border} bg-[#0f1a2c] overflow-hidden overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[460px]">
+                            <thead>
+                                <tr class="${theme.thead} text-[11px] font-bold uppercase tracking-wider border-b">
+                                    <th class="px-4 py-2.5">Nama</th>
+                                    <th class="px-3 py-2.5 text-center">Dibuat</th>
+                                    <th class="px-3 py-2.5 text-center">Done</th>
+                                    <th class="px-3 py-2.5 text-right">Nominal</th>
+                                    <th class="px-3 py-2.5 w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/80 text-sm">
+                                ${items.map(item => {
+                                    const dibuat = item.createdAt ? formatTimeOfDay(item.createdAt).slice(0, 5) : '--:--';
+                                    const selesai = formatTimeOfDay(item.targetTime).slice(0, 5);
+                                    const nominalVal = item.coin ? escapeHtml(item.coin) : '—';
+                                    return `
+                                    <tr class="${theme.rowHover} transition">
+                                        <td class="px-4 py-3 font-extrabold text-white">
+                                            ${escapeHtml(item.title.toUpperCase())}
+                                            ${item.akunTail ? `<span class="ml-1.5 text-amber-400 font-bold text-xs">[ ${escapeHtml(item.akunTail.toUpperCase())} ]</span>` : ''}
+                                        </td>
+                                        <td class="px-3 py-3 text-center font-mono text-xs text-slate-400 tabular-nums">${dibuat}</td>
+                                        <td class="px-3 py-3 text-center font-mono text-xs font-bold ${theme.accent} tabular-nums">${selesai}</td>
+                                        <td class="px-3 py-3 text-right font-mono text-xs font-extrabold ${theme.accent} tabular-nums">${item.coin ? '$' + nominalVal : '—'}</td>
+                                        <td class="px-3 py-3 text-right">
+                                            <div class="inline-flex items-center gap-1">
+                                                <button onclick="openEditModal('${item.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-amber-950/30 transition" title="Edit Callout">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                    </svg>
+                                                </button>
+                                                <button onclick="deleteCallout('${item.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/30 transition" title="Hapus dari History">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // UTILITAS: TEMA, FULLSCREEN, TOAST, ESCAPE HTML
+        // ==========================================
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    showToast('Gagal mengaktifkan layar penuh.');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
